@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Password Strength Checker</title>
+
+  <style>
+    body { font-family: Arial, sans-serif; background: white; color: #222; margin: 30px; }
+    main { max-width: 650px; margin: auto; }
+    input { width: 70%; padding: 10px; font-size: 16px; }
+    button { padding: 10px; cursor: pointer; }
+    li { margin: 8px 0; color: #c62828; }
+    li.pass { color: #16834a; }
+    #meter { height: 10px; background: #ddd; margin-top: 8px; }
+    #bar { height: 10px; width: 0; background: #c62828; }
+    .note { color: #555; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Password Strength Checker</h1>
+    <p>Type a made-up password to see the checks update. Do not enter a password you use.</p>
+
+    <label for="password">Sample password:</label><br><br>
+    <input id="password" type="password" placeholder="Type here" autocomplete="off">
+    <button id="showButton" type="button">Show</button>
+
+    <h2 id="strength">Strength: waiting for input</h2>
+    <div id="meter"><div id="bar"></div></div>
+    <p id="warning" class="note">Your password is checked in this browser. It is not sent or saved.</p>
+
+    <h2>Password checklist</h2>
+    <ul>
+      <li id="length">At least 15 characters</li>
+      <li id="lower">Has a lowercase letter</li>
+      <li id="upper">Has an uppercase letter</li>
+      <li id="number">Has a number</li>
+      <li id="symbol">Has a symbol</li>
+      <li id="common">Does not use a common password or pattern</li>
+    </ul>
+
+    <h2>Helpful tips</h2>
+    <p class="note">Use a long, unique passphrase. Avoid personal details and do not reuse passwords. A password manager can help you keep track of them.</p>
+    <p class="note">This simple strength estimate is for learning; it cannot guarantee a password is secure.</p>
+  </main>
+
+  <script>
+    const passwordBox = document.getElementById("password");
+    const showButton = document.getElementById("showButton");
+    const strengthText = document.getElementById("strength");
+    const warningText = document.getElementById("warning");
+    const bar = document.getElementById("bar");
+
+    const commonPasswords = ["password", "password123", "123456", "qwerty", "letmein", "welcome", "admin"];
+
+    function hasCommonPattern(text) {
+      const lowerText = text.toLowerCase();
+      const hasCommonWord = commonPasswords.some(word => lowerText.includes(word));
+      const hasNumberSequence = /0123|1234|2345|3456|4567|5678|6789/.test(lowerText);
+      const hasKeyboardPattern = /qwerty|asdf|zxcv/.test(lowerText);
+      const hasRepeatedCharacters = /(.)\1\1\1/.test(lowerText);
+      return hasCommonWord || hasNumberSequence || hasKeyboardPattern || hasRepeatedCharacters;
+    }
+
+    function setCheck(id, passed) {
+      const item = document.getElementById(id);
+      item.classList.toggle("pass", passed);
+    }
+
+    passwordBox.addEventListener("input", function () {
+      const text = passwordBox.value;
+      const commonPattern = hasCommonPattern(text);
+
+      setCheck("length", text.length >= 15);
+      setCheck("lower", /[a-z]/.test(text));
+      setCheck("upper", /[A-Z]/.test(text));
+      setCheck("number", /[0-9]/.test(text));
+      setCheck("symbol", /[^A-Za-z0-9]/.test(text));
+      setCheck("common", text.length > 0 && !commonPattern);
+
+      let points = 0;
+      if (text.length >= 8) points++;
+      if (text.length >= 15) points++;
+      if (/[a-z]/.test(text) && /[A-Z]/.test(text)) points++;
+      if (/[0-9]/.test(text)) points++;
+      if (/[^A-Za-z0-9]/.test(text)) points++;
+
+      const levels = ["Very weak", "Weak", "Getting there", "Good", "Strong estimate"];
+      const colors = ["#c62828", "#e05b36", "#a86400", "#16834a", "#16834a"];
+      const level = text.length === 0 ? -1 : Math.max(0, Math.min(points - 1, 4));
+
+      if (text.length === 0) {
+        strengthText.textContent = "Strength: waiting for input";
+        bar.style.width = "0";
+        warningText.textContent = "Your password is checked in this browser. It is not sent or saved.";
+      } else if (commonPattern) {
+        strengthText.textContent = "Strength: common pattern found";
+        bar.style.width = "20%";
+        warningText.textContent = "Warning: this looks common or predictable. Try a different, less familiar phrase.";
+      } else {
+        strengthText.textContent = "Strength: " + levels[level];
+        bar.style.width = ((level + 1) * 20) + "%";
+        warningText.textContent = "Your password is checked in this browser. It is not sent or saved.";
+      }
+
+      bar.style.backgroundColor = commonPattern ? "#c62828" : colors[Math.max(level, 0)];
+    });
+
+    showButton.addEventListener("click", function () {
+      if (passwordBox.type === "password") {
+        passwordBox.type = "text";
+        showButton.textContent = "Hide";
+      } else {
+        passwordBox.type = "password";
+        showButton.textContent = "Show";
+      }
+    });
+  </script>
+</body>
+</html>
+
